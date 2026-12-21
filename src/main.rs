@@ -11,6 +11,7 @@ fn main() -> ExitCode {
     fn execute(invocation: Invocation) -> Result<ExitCode, RunError> {
         match invocation {
             Invocation::Help => println!("{USAGE}"),
+            Invocation::Version => println!("screenshift {}", screenshift::VERSION),
             Invocation::List => {
                 let s = desktop::snapshot()?;
                 for m in &s.monitors {

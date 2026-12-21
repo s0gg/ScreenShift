@@ -1,0 +1,9 @@
+# Settings for collecting the licenses of dependencies with `cargo about`.
+accepted = ["Apache-2.0", "MIT", "Unicode-3.0"]
+targets = ["x86_64-pc-windows-msvc"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
+
+[private]
+# ScreenShift itself is not third-party software.
+ignore = true

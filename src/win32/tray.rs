@@ -20,7 +20,12 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, Result, w};
 
 /// Class name of the hidden window that receives messages.
+///
+/// The installer closes a running instance through it and waits for `MUTEX` to disappear, so keep
+/// both in sync with `installer/screenshift.iss`.
 pub const WINDOW_CLASS: PCWSTR = w!("ScreenShiftTray");
+/// Held while the app is running, to allow only one instance.
+const MUTEX: PCWSTR = w!("ScreenShiftTray.SingleInstance");
 /// Notifies about interaction with the tray icon.
 const WM_TRAY: u32 = WM_APP + 1;
 /// Tells the running instance that a second one was started.
@@ -63,7 +68,7 @@ pub fn main() -> Result<()> {
     desktop::enable_dpi_awareness();
     unsafe {
         // Held until the process exits.
-        let _mutex = CreateMutexW(None, false, w!("ScreenShiftTray.SingleInstance"))?;
+        let _mutex = CreateMutexW(None, false, MUTEX)?;
         if GetLastError() == ERROR_ALREADY_EXISTS {
             if let Ok(running) = FindWindowW(WINDOW_CLASS, None) {
                 let _ = PostMessageW(Some(running), WM_ALREADY_RUNNING, WPARAM(0), LPARAM(0));
@@ -373,7 +378,7 @@ impl App {
         data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP;
         data.uCallbackMessage = WM_TRAY;
         data.hIcon = self.icon;
-        copy_wide(&mut data.szTip, "ScreenShift");
+        copy_wide(&mut data.szTip, &format!("ScreenShift {}", crate::VERSION));
         data.Anonymous.uVersion = NOTIFYICON_VERSION_4;
         unsafe {
             let _ = Shell_NotifyIconW(NIM_ADD, &data);

@@ -12,12 +12,14 @@ Usage:
 
 Options:
   --dry-run    Show what move or swap would do without moving anything
+  --version    Show the version
 
 For the tray app, run screenshift-tray.exe.";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Invocation {
     Help,
+    Version,
     List,
     Run { command: Command, dry_run: bool },
 }
@@ -26,6 +28,9 @@ pub fn parse<S: AsRef<str>>(args: &[S]) -> Result<Invocation, CommandError> {
     let mut args: Vec<&str> = args.iter().map(AsRef::as_ref).collect();
     if args.is_empty() || args.iter().any(|a| matches!(*a, "help" | "--help" | "-h")) {
         return Ok(Invocation::Help);
+    }
+    if matches!(args.as_slice(), ["--version" | "-V"]) {
+        return Ok(Invocation::Version);
     }
     if args == ["list"] {
         return Ok(Invocation::List);
@@ -50,6 +55,15 @@ mod tests {
             assert_eq!(parse(&[arg]), Ok(Invocation::Help));
         }
         assert_eq!(parse(&["move", "--help"]), Ok(Invocation::Help));
+    }
+
+    #[test]
+    fn version() {
+        for arg in ["--version", "-V"] {
+            assert_eq!(parse(&[arg]), Ok(Invocation::Version));
+        }
+        // Only on its own, so that a stray option never hides a command.
+        assert!(parse(&["move", "1", "2", "--version"]).is_err());
     }
 
     #[test]

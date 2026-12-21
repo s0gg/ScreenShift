@@ -16,3 +16,9 @@ pub mod numbering;
 pub mod planner;
 #[cfg(windows)]
 pub mod win32;
+
+/// Version of this build. Release builds get theirs from the release workflow.
+pub const VERSION: &str = match option_env!("SCREENSHIFT_VERSION") {
+    Some(version) => version,
+    None => env!("CARGO_PKG_VERSION"),
+};
