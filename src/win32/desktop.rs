@@ -62,9 +62,13 @@ pub fn enable_dpi_awareness() {
 
 /// Runs `command` against the current state of the desktop.
 pub fn run(command: Command) -> std::result::Result<Report, RunError> {
-    let snapshot = snapshot()?;
-    let placements = plan(&snapshot, command)?;
-    let failures = apply(&placements, &snapshot);
+    Ok(execute(&snapshot()?, command)?)
+}
+
+/// Runs `command` on the windows contained in `snapshot`.
+pub fn execute(snapshot: &Snapshot, command: Command) -> std::result::Result<Report, CommandError> {
+    let placements = plan(snapshot, command)?;
+    let failures = apply(&placements, snapshot);
     Ok(Report { moved: placements.len() - failures.len(), failures })
 }
 
@@ -88,7 +92,7 @@ pub fn snapshot() -> Result<Snapshot> {
 /// Applies placements without changing the active window or the stacking order.
 ///
 /// Requests are posted without waiting for completion, so hung apps cannot block us.
-pub fn apply(placements: &[Placement], snapshot: &Snapshot) -> Vec<Failure> {
+fn apply(placements: &[Placement], snapshot: &Snapshot) -> Vec<Failure> {
     placements
         .iter()
         .filter_map(|p| {

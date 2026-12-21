@@ -9,6 +9,7 @@ pub mod config;
 pub mod filter;
 pub mod geometry;
 pub mod hotkey;
+pub mod icon;
 pub mod menu;
 pub mod model;
 pub mod numbering;

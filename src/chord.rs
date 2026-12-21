@@ -57,9 +57,51 @@ pub fn digit(pending: Pending, number: MonitorNumber, monitors: &[MonitorNumber]
     }
 }
 
+/// Prompt shown on `monitor` while waiting for input.
+pub fn caption(pending: Pending, monitor: MonitorNumber) -> &'static str {
+    match (pending.kind, pending.first) {
+        (Kind::Move, None) => "Move from?",
+        (Kind::Move, Some(first)) if first == monitor => "Source",
+        (Kind::Move, Some(_)) => "Move here?",
+        (Kind::Swap, None) => "Swap which?",
+        (Kind::Swap, Some(first)) if first == monitor => "Swapping",
+        (Kind::Swap, Some(_)) => "Swap with this?",
+    }
+}
+
+/// Number for the virtual key code of a digit key, on the top row or the numpad.
+pub fn digit_from_key(vk: u16) -> Option<MonitorNumber> {
+    match vk {
+        0x31..=0x39 => Some((vk - 0x30) as MonitorNumber),
+        0x61..=0x69 => Some((vk - 0x60) as MonitorNumber),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn captions_tell_what_each_number_means() {
+        assert_eq!(caption(pending(Kind::Move, None), 1), "Move from?");
+        assert_eq!(caption(pending(Kind::Move, Some(1)), 1), "Source");
+        assert_eq!(caption(pending(Kind::Move, Some(1)), 2), "Move here?");
+        assert_eq!(caption(pending(Kind::Swap, None), 1), "Swap which?");
+        assert_eq!(caption(pending(Kind::Swap, Some(1)), 1), "Swapping");
+        assert_eq!(caption(pending(Kind::Swap, Some(1)), 2), "Swap with this?");
+    }
+
+    #[test]
+    fn digits_come_from_the_top_row_and_the_numpad() {
+        assert_eq!(digit_from_key(0x31), Some(1));
+        assert_eq!(digit_from_key(0x39), Some(9));
+        assert_eq!(digit_from_key(0x61), Some(1));
+        assert_eq!(digit_from_key(0x69), Some(9));
+        for other in [0x1B, 0x30, 0x41, 0x60, 0x6A] {
+            assert_eq!(digit_from_key(other), None);
+        }
+    }
 
     const FOUR: &[u8] = &[1, 2, 3, 4];
     const TWO: &[u8] = &[1, 2];

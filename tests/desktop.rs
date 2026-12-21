@@ -67,9 +67,8 @@ impl Host {
     }
 
     fn run(&self, command: Command) {
-        let s = self.snapshot();
-        let failures = desktop::apply(&plan(&s, command).unwrap(), &s);
-        assert!(failures.is_empty(), "{failures:?}");
+        let report = desktop::execute(&self.snapshot(), command).unwrap();
+        assert!(report.failures.is_empty(), "{report:?}");
     }
 
     fn wait_until(&self, what: &str, ok: impl Fn(&Snapshot) -> bool) {
@@ -240,6 +239,20 @@ fn swap_exchanges_windows_and_keeps_the_stacking_order() {
     host.wait_for_monitor("normal", 1);
     host.wait_for_monitor("maximized", 1);
     host.wait_until("the original layout to return", |s| s.windows == before.windows);
+}
+
+#[test]
+fn windows_closed_in_the_meantime_are_reported_as_failures() {
+    let _guard = setup();
+    let Some((a, _)) = pair() else { return };
+    let host = Host::spawn(&spec("normal", sample(&a)));
+    let stale = host.snapshot();
+    drop(host);
+
+    let report = desktop::execute(&stale, Command::Move { from: 1, to: 2 }).unwrap();
+    assert_eq!(report.moved, 0);
+    assert_eq!(report.failures.len(), 1);
+    assert_eq!(report.failures[0].title, "normal");
 }
 
 /// The child process owning the test windows, started by `Host::spawn`.
