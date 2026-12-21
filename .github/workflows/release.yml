@@ -41,7 +41,9 @@ jobs:
     needs: version
     permissions:
       contents: read
-    uses: ./.github/workflows/ci.yml
+    # zizmor prefers "$/.github/...", which actionlint 1.7.12 rejects. For a reusable workflow both
+    # refer to the file in the same commit, so the older syntax is equally safe here.
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
     with:
       version: ${{ needs.version.outputs.version }}
 
