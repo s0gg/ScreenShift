@@ -12,3 +12,5 @@ pub mod menu;
 pub mod model;
 pub mod numbering;
 pub mod planner;
+#[cfg(windows)]
+pub mod win32;
