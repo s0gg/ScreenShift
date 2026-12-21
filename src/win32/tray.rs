@@ -249,15 +249,18 @@ impl App {
     }
 
     fn show_overlays(&self, timeout_ms: u32, label: impl Fn(MonitorNumber) -> Label) {
-        if let Some(overlays) = &*self.overlays.borrow() {
-            overlays.update(&label);
-        } else {
-            let monitors = self.monitors.borrow().clone();
-            // Typing numbers works even if the prompts cannot be shown.
-            if let Ok(overlays) = Overlays::show(&monitors, &label) {
-                self.overlays.replace(Some(overlays));
+        let overlays = match self.overlays.take() {
+            Some(overlays) => {
+                overlays.update(&label);
+                Some(overlays)
             }
-        }
+            None => {
+                let monitors = self.monitors.borrow().clone();
+                // Typing numbers works even if the prompts cannot be shown.
+                Overlays::show(&monitors, &label).ok()
+            }
+        };
+        self.overlays.replace(overlays);
         unsafe { SetTimer(Some(self.hwnd), TIMER_OVERLAY, timeout_ms, None) };
     }
 
@@ -458,5 +461,72 @@ fn open_config() -> std::result::Result<(), String> {
 fn copy_wide<const N: usize>(buffer: &mut [u16; N], text: &str) {
     for (slot, unit) in buffer[..N - 1].iter_mut().zip(text.encode_utf16()) {
         *slot = unit;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::geometry::Rect;
+
+    /// Reads a Win32 menu back as item labels and the actions they trigger.
+    fn read_back(popup: HMENU, actions: &[Action]) -> Vec<(String, Option<Action>)> {
+        let mut found = Vec::new();
+        for i in 0..unsafe { GetMenuItemCount(Some(popup)) } {
+            let mut text = [0; 128];
+            let len = unsafe { GetMenuStringW(popup, i as u32, Some(&mut text), MF_BYPOSITION) };
+            let label = String::from_utf16_lossy(&text[..len as usize]);
+            let child = unsafe { GetSubMenu(popup, i) };
+            if child.is_invalid() {
+                let id = unsafe { GetMenuItemID(popup, i) } as usize;
+                found.push((label, id.checked_sub(1).map(|i| actions[i])));
+            } else {
+                found.push((label, None));
+                found.extend(read_back(child, actions));
+            }
+        }
+        found
+    }
+
+    fn flatten(items: &[Item]) -> Vec<(String, Option<Action>)> {
+        items
+            .iter()
+            .flat_map(|item| match item {
+                Item::Separator => vec![(String::new(), None)],
+                Item::Action { label, action } => vec![(label.clone(), Some(*action))],
+                Item::Submenu { label, items } => {
+                    let mut all = vec![(label.clone(), None)];
+                    all.extend(flatten(items));
+                    all
+                }
+            })
+            .collect()
+    }
+
+    #[test]
+    fn popup_items_trigger_the_action_they_are_labelled_with() {
+        let monitors: Vec<_> = (1..=4)
+            .map(|number| Monitor {
+                number,
+                device: String::new(),
+                bounds: Rect::new(0, 0, 1920, 1080),
+                work: Rect::new(0, 0, 1920, 1032),
+                dpi: 96,
+                primary: number == 1,
+            })
+            .collect();
+        let items = menu::build(&monitors);
+        let mut actions = Vec::new();
+        let popup = build_popup(&items, &mut actions).unwrap();
+        assert_eq!(read_back(popup, &actions), flatten(&items));
+        unsafe { DestroyMenu(popup) }.unwrap();
+    }
+
+    #[test]
+    fn long_notifications_are_truncated_and_terminated() {
+        let mut buffer = [0xFFFF; 4];
+        buffer[3] = 0;
+        copy_wide(&mut buffer, "abcde");
+        assert_eq!(String::from_utf16_lossy(&buffer), "abc\0");
     }
 }

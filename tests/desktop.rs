@@ -66,6 +66,13 @@ impl Host {
         s.windows.into_iter().find(|w| w.title == title).unwrap_or_else(|| panic!("{title}"))
     }
 
+    /// Whether the foreground window belongs to this host.
+    fn has_focus(&self) -> bool {
+        let mut pid = 0;
+        unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid)) };
+        pid == self.child.id()
+    }
+
     fn run(&self, command: Command) {
         let report = desktop::execute(&self.snapshot(), command).unwrap();
         assert!(report.failures.is_empty(), "{report:?}");
@@ -138,7 +145,7 @@ fn normal_window_moves_without_taking_focus() {
     let _guard = setup();
     let Some((a, b)) = pair() else { return };
     let host = Host::spawn(&spec("normal", sample(&a)));
-    let foreground = unsafe { GetForegroundWindow() };
+    let had_focus = host.has_focus();
 
     let s = host.snapshot();
     let expected = plan(&s, Command::Move { from: 1, to: 2 }).unwrap()[0].rect;
@@ -148,7 +155,7 @@ fn normal_window_moves_without_taking_focus() {
     assert_eq!(w.state, ShowState::Normal);
     assert_eq!(w.rect, expected);
     assert!(b.work.contains(&w.frame));
-    assert_eq!(unsafe { GetForegroundWindow() }, foreground);
+    assert!(had_focus || !host.has_focus(), "the moved window took focus");
 }
 
 #[test]
@@ -156,13 +163,13 @@ fn maximized_window_stays_maximized_and_restores_on_the_target() {
     let _guard = setup();
     let Some((a, b)) = pair() else { return };
     let host = Host::spawn(&spec("maximized", sample(&a)));
-    let foreground = unsafe { GetForegroundWindow() };
+    let had_focus = host.has_focus();
 
     host.run(Command::Move { from: 1, to: 2 });
     let w = host.wait_for_monitor("maximized", 2);
     assert_eq!(w.state, ShowState::Maximized);
     assert_eq!(w.frame, b.work);
-    assert_eq!(unsafe { GetForegroundWindow() }, foreground);
+    assert!(had_focus || !host.has_focus(), "the moved window took focus");
 
     host.wait_until("the restored position to update", |s| {
         b.work.contains(&s.windows[0].normal_rect)

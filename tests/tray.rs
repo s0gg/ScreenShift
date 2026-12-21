@@ -87,6 +87,15 @@ impl Tray {
         unsafe { PostMessageW(Some(self.hwnd), WM_HOTKEY, WPARAM(id as usize), lparam) }.unwrap();
     }
 
+    /// Whether the foreground window belongs to this process.
+    ///
+    /// Checks the owner rather than whether the foreground changed, which other apps may cause.
+    fn has_focus(&self) -> bool {
+        let mut pid = 0;
+        unsafe { GetWindowThreadProcessId(GetForegroundWindow(), Some(&mut pid)) };
+        pid == self.child.id()
+    }
+
     fn quit(&mut self) -> ExitStatus {
         unsafe { PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(0), LPARAM(0)) }.unwrap();
         let deadline = Instant::now() + Duration::from_secs(3);
@@ -137,8 +146,6 @@ fn leader_prompts_on_every_monitor_and_borrows_digits_until_cancelled() {
     wait_until("the leader hotkeys to be registered", || is_taken(CTRL_ALT_SHIFT, b'S' as u16));
     assert!(is_taken(CTRL_ALT_SHIFT, b'M' as u16));
     assert!(!is_taken(MOD_NOREPEAT, one), "number keys must stay free while idle");
-    let foreground = unsafe { GetForegroundWindow() };
-
     tray.press(tray::HOTKEY_MOVE, VK_M);
     wait_until("the source prompts", || captions() == vec!["Move from?"; monitors]);
     wait_until("the number keys to be borrowed", || is_taken(MOD_NOREPEAT, one));
@@ -148,6 +155,7 @@ fn leader_prompts_on_every_monitor_and_borrows_digits_until_cancelled() {
     let mut expected = vec!["Move here?"; monitors - 1];
     expected.push("Source");
     wait_until("the target prompts", || captions() == expected);
+    assert!(!tray.has_focus(), "the prompts took focus");
 
     // Switch to swapping halfway through and pick with the numpad.
     tray.press(tray::HOTKEY_SWAP, VK_S);
@@ -159,7 +167,7 @@ fn leader_prompts_on_every_monitor_and_borrows_digits_until_cancelled() {
     wait_until("the prompts to disappear", || captions().is_empty());
     wait_until("the number keys to be released", || !is_taken(MOD_NOREPEAT, one));
     assert!(!is_taken(MOD_NOREPEAT, VK_ESCAPE.0));
-    assert_eq!(unsafe { GetForegroundWindow() }, foreground, "the app must not take focus");
+    assert!(!tray.has_focus(), "the app took focus after finishing");
 
     assert!(tray.quit().success());
     assert!(!is_taken(CTRL_ALT_SHIFT, b'M' as u16));
