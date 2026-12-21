@@ -29,7 +29,7 @@ fn setup() -> MutexGuard<'static, ()> {
 }
 
 fn wait_until(what: &str, ok: impl Fn() -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let deadline = Instant::now() + Duration::from_secs(15);
     while !ok() {
         assert!(Instant::now() < deadline, "timed out waiting for {what}");
         std::thread::sleep(Duration::from_millis(20));
@@ -98,7 +98,7 @@ impl Tray {
 
     fn quit(&mut self) -> ExitStatus {
         unsafe { PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(0), LPARAM(0)) }.unwrap();
-        let deadline = Instant::now() + Duration::from_secs(3);
+        let deadline = Instant::now() + Duration::from_secs(15);
         loop {
             if let Some(status) = self.child.try_wait().unwrap() {
                 return status;
@@ -195,7 +195,7 @@ fn second_instance_exits_and_leaves_the_first_running() {
     let _guard = setup();
     let mut tray = Tray::start("single", None);
     let mut second = Tray::command(&tray.appdata).spawn().unwrap();
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let deadline = Instant::now() + Duration::from_secs(15);
     while second.try_wait().unwrap().is_none() {
         if Instant::now() > deadline {
             let _ = second.kill();

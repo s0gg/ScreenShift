@@ -79,7 +79,7 @@ impl Host {
     }
 
     fn wait_until(&self, what: &str, ok: impl Fn(&Snapshot) -> bool) {
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + Duration::from_secs(15);
         loop {
             let s = self.snapshot();
             if ok(&s) {

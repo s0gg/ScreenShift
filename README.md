@@ -8,6 +8,22 @@ A Windows tool that moves or swaps all windows between monitors at once.
 Maximized and minimized windows stay that way, and neither the stacking order nor the active window changes.
 Windows keep their position and size relative to the monitor. Windows that cannot be resized keep their size and only change position.
 
+## Installation
+
+Download and run [ScreenShift-Setup-x64.exe](https://github.com/s0gg/ScreenShift/releases/latest/download/ScreenShift-Setup-x64.exe). It installs for the current user and needs no administrator rights.
+
+**To update**, run the installer of the new version. It replaces the installed version, closes and restarts the app if necessary, and keeps your settings.
+
+The installer is not signed, so Windows may show a SmartScreen warning. Choose "More info", then "Run anyway". To check first that a file was built from this repository, use the [GitHub CLI](https://cli.github.com/):
+
+```console
+> gh attestation verify ScreenShift-Setup-x64.exe --repo s0gg/ScreenShift
+```
+
+To use ScreenShift without installing it, download [ScreenShift-Portable-x64.zip](https://github.com/s0gg/ScreenShift/releases/latest/download/ScreenShift-Portable-x64.zip) instead. All versions are listed under [Releases](https://github.com/s0gg/ScreenShift/releases).
+
+Requires 64-bit Windows 10 (version 1809) or later.
+
 ## Usage
 
 ### Tray app (`screenshift-tray.exe`)
@@ -26,9 +42,11 @@ With only two monitors, numbers that leave no choice are skipped, so the swap ho
 
 **Menu**: click the tray icon, pick a monitor, then choose where to move its windows or which monitor to swap with.
 
-To start ScreenShift automatically, press `Win+R`, open `shell:startup`, and put a shortcut there.
+To start ScreenShift automatically, select "Start ScreenShift when I sign in" in the installer.
 
 ### Command line (`screenshift.exe`)
+
+Installed in `%LOCALAPPDATA%\Programs\ScreenShift`.
 
 ```console
 > screenshift list                  # list monitors and their windows
@@ -68,6 +86,14 @@ On Windows, `cargo build --release` and `cargo test` work as usual.
 
 The integration tests in `tests/` only move windows they create themselves.
 They need at least two monitors, and ScreenShift must not be running.
+
+### Releases
+
+Every pull request is linted, tested, and checked for vulnerable dependencies and incompatible licenses. CI also builds the installer and uses it to install, update, and uninstall the app.
+
+Every merge into `main` runs the same checks and publishes a new release, unless it only changes documentation. The version consists of the first two numbers in `Cargo.toml` and the number of the workflow run, so `0.1.0` becomes `0.1.1`, `0.1.2`, and so on. To start a new series, change the version in `Cargo.toml` to `0.2.0`, for example.
+
+To build the installer on Windows, install [Inno Setup 6](https://jrsoftware.org/isinfo.php), [cargo-about](https://github.com/EmbarkStudios/cargo-about), and PowerShell 7, then run `./scripts/package.ps1 -Version 0.1.0`.
 
 ## License
 

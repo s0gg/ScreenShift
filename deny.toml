@@ -1,0 +1,21 @@
+# Dependency policy, checked with `cargo deny check`.
+
+[graph]
+targets = ["x86_64-pc-windows-msvc"]
+
+[licenses]
+# Permissive licenses compatible with "MIT OR Apache-2.0". Keep in sync with about.toml.
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+unused-allowed-license = "deny"
+
+[advisories]
+yanked = "deny"
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+# Only crates.io.
+unknown-registry = "deny"
+unknown-git = "deny"
