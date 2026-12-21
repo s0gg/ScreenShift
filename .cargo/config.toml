@@ -1,3 +1,8 @@
+[target.x86_64-pc-windows-msvc]
+# Link the C runtime statically, so the apps run without the Visual C++ Redistributable.
+# The runtime ships without debug info, which lld would warn about for every object (LNK4099).
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=/IGNORE:4099"]
+
 # Build for Windows from WSL or Linux (requires cargo-xwin).
 [alias]
 xbuild = "xwin build --target x86_64-pc-windows-msvc"

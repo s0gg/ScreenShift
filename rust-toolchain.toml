@@ -1,0 +1,7 @@
+# Pinned so that new compiler or Clippy releases never break CI on their own.
+# Dependabot proposes updates.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
+targets = ["x86_64-pc-windows-msvc"]
