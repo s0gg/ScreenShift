@@ -28,6 +28,16 @@ pub enum ShowState {
     Minimized { restore_to_maximized: bool },
 }
 
+impl std::fmt::Display for ShowState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Normal => "normal",
+            Self::Maximized => "maximized",
+            Self::Minimized { .. } => "minimized",
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Window {
     pub id: WindowId,

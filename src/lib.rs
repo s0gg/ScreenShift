@@ -3,6 +3,7 @@
 //! Every module except `win32` is platform independent and can be tested anywhere.
 
 pub mod chord;
+pub mod cli;
 pub mod command;
 pub mod config;
 pub mod filter;

@@ -14,6 +14,7 @@ pub enum Command {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CommandError {
     UnknownVerb(String),
+    UnknownOption(String),
     WrongArgumentCount { verb: String },
     InvalidMonitor(String),
     SameMonitor(MonitorNumber),
@@ -24,6 +25,7 @@ impl fmt::Display for CommandError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::UnknownVerb(v) => write!(f, "unknown command: {v}"),
+            Self::UnknownOption(o) => write!(f, "unknown option: {o}"),
             Self::WrongArgumentCount { verb } => {
                 write!(f, "{verb} takes two monitor numbers (e.g. {verb} 1 2)")
             }
