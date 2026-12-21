@@ -6,10 +6,7 @@ use std::fmt;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
     /// Move every window on `from` to `to`.
-    Move {
-        from: MonitorNumber,
-        to: MonitorNumber,
-    },
+    Move { from: MonitorNumber, to: MonitorNumber },
     /// Exchange all windows between two monitors.
     Swap { a: MonitorNumber, b: MonitorNumber },
 }
@@ -51,20 +48,12 @@ impl Command {
             }
         };
         let [first, second] = monitors else {
-            return Err(CommandError::WrongArgumentCount {
-                verb: verb.to_owned(),
-            });
+            return Err(CommandError::WrongArgumentCount { verb: verb.to_owned() });
         };
         let (first, second) = (parse_monitor(first)?, parse_monitor(second)?);
         let command = match verb {
-            "move" => Command::Move {
-                from: first,
-                to: second,
-            },
-            _ => Command::Swap {
-                a: first,
-                b: second,
-            },
+            "move" => Command::Move { from: first, to: second },
+            _ => Command::Swap { a: first, b: second },
         };
         command.ensure_distinct()?;
         Ok(command)
@@ -99,14 +88,8 @@ mod tests {
 
     #[test]
     fn parses_move_and_swap() {
-        assert_eq!(
-            Command::parse(&["move", "1", "2"]),
-            Ok(Command::Move { from: 1, to: 2 })
-        );
-        assert_eq!(
-            Command::parse(&["swap", "3", "1"]),
-            Ok(Command::Swap { a: 3, b: 1 })
-        );
+        assert_eq!(Command::parse(&["move", "1", "2"]), Ok(Command::Move { from: 1, to: 2 }));
+        assert_eq!(Command::parse(&["swap", "3", "1"]), Ok(Command::Swap { a: 3, b: 1 }));
     }
 
     #[test]
@@ -126,9 +109,6 @@ mod tests {
             Command::parse(&["move", "0", "2"]),
             Err(CommandError::InvalidMonitor("0".into()))
         );
-        assert_eq!(
-            Command::parse(&["swap", "2", "2"]),
-            Err(CommandError::SameMonitor(2))
-        );
+        assert_eq!(Command::parse(&["swap", "2", "2"]), Err(CommandError::SameMonitor(2)));
     }
 }

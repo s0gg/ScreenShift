@@ -2,7 +2,13 @@
 //!
 //! Every module except `win32` is platform independent and can be tested anywhere.
 
+pub mod chord;
 pub mod command;
+pub mod config;
+pub mod filter;
 pub mod geometry;
+pub mod hotkey;
+pub mod menu;
 pub mod model;
+pub mod numbering;
 pub mod planner;

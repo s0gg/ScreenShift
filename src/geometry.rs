@@ -19,12 +19,7 @@ pub struct Margins {
 
 impl Rect {
     pub const fn new(left: i32, top: i32, right: i32, bottom: i32) -> Self {
-        Self {
-            left,
-            top,
-            right,
-            bottom,
-        }
+        Self { left, top, right, bottom }
     }
 
     pub const fn width(&self) -> i32 {
@@ -43,12 +38,7 @@ impl Rect {
     }
 
     pub fn offset(&self, dx: i32, dy: i32) -> Rect {
-        Rect::new(
-            self.left + dx,
-            self.top + dy,
-            self.right + dx,
-            self.bottom + dy,
-        )
+        Rect::new(self.left + dx, self.top + dy, self.right + dx, self.bottom + dy)
     }
 
     /// Margins of `self` (a window rectangle) around `frame`.
@@ -75,6 +65,13 @@ impl Rect {
         let (left, right) = clamp_span(self.left, self.right, area.left, area.right);
         let (top, bottom) = clamp_span(self.top, self.bottom, area.top, area.bottom);
         Rect::new(left, top, right, bottom)
+    }
+
+    /// Shifts the rectangle into `area` without resizing, aligning the top left if it does not fit.
+    pub fn shift_into(&self, area: &Rect) -> Rect {
+        let left = self.left.min(area.right - self.width()).max(area.left);
+        let top = self.top.min(area.bottom - self.height()).max(area.top);
+        self.offset(left - self.left, top - self.top)
     }
 }
 
@@ -144,36 +141,15 @@ mod tests {
         let window = Rect::new(100, 100, 600, 400);
         let frame = Rect::new(107, 100, 593, 393);
         let m = window.margins_around(&frame);
-        assert_eq!(
-            m,
-            Margins {
-                left: 7,
-                top: 0,
-                right: 7,
-                bottom: 7
-            }
-        );
+        assert_eq!(m, Margins { left: 7, top: 0, right: 7, bottom: 7 });
         assert_eq!(frame.expand(m), window);
     }
 
     #[test]
     fn margins_scale_with_dpi() {
-        let m = Margins {
-            left: 8,
-            top: 0,
-            right: 8,
-            bottom: 8,
-        };
+        let m = Margins { left: 8, top: 0, right: 8, bottom: 8 };
         assert_eq!(m.scale(96, 96), m);
-        assert_eq!(
-            m.scale(96, 144),
-            Margins {
-                left: 12,
-                top: 0,
-                right: 12,
-                bottom: 12
-            }
-        );
+        assert_eq!(m.scale(96, 144), Margins { left: 12, top: 0, right: 12, bottom: 12 });
     }
 
     #[test]
@@ -186,14 +162,8 @@ mod tests {
     fn proportional_map_scales_to_the_target_area() {
         // The left half stays the left half on the target.
         let left_half = Rect::new(0, 0, 960, 1032);
-        assert_eq!(
-            map_proportional(left_half, FHD, WUXGA_BELOW),
-            Rect::new(0, 1080, 960, 2232)
-        );
-        assert_eq!(
-            map_proportional(left_half, FHD, UHD_LEFT),
-            Rect::new(-3840, 0, -1920, 2064)
-        );
+        assert_eq!(map_proportional(left_half, FHD, WUXGA_BELOW), Rect::new(0, 1080, 960, 2232));
+        assert_eq!(map_proportional(left_half, FHD, UHD_LEFT), Rect::new(-3840, 0, -1920, 2064));
     }
 
     #[test]

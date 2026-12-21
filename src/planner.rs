@@ -6,13 +6,8 @@ use crate::model::{Monitor, Placement, ShowState, Snapshot, Window};
 
 pub fn plan(snapshot: &Snapshot, command: Command) -> Result<Vec<Placement>, CommandError> {
     command.ensure_distinct()?;
-    let find = |n| {
-        snapshot
-            .monitors
-            .iter()
-            .find(|m| m.number == n)
-            .ok_or(CommandError::NoSuchMonitor(n))
-    };
+    let find =
+        |n| snapshot.monitors.iter().find(|m| m.number == n).ok_or(CommandError::NoSuchMonitor(n));
     let (first, second) = command.monitors();
     let (first, second) = (find(first)?, find(second)?);
 
@@ -44,10 +39,7 @@ fn place(window: &Window, from: &Monitor, to: &Monitor) -> Placement {
 
 /// Target for the current rectangle: maps the visible frame, then adds the invisible borders back.
 fn place_current(window: &Window, from: &Monitor, to: &Monitor) -> Rect {
-    let margins = window
-        .rect
-        .margins_around(&window.frame)
-        .scale(from.dpi, to.dpi);
+    let margins = window.rect.margins_around(&window.frame).scale(from.dpi, to.dpi);
     let frame = if window.frame.contains(&from.bounds) {
         to.bounds
     } else {
@@ -59,12 +51,11 @@ fn place_current(window: &Window, from: &Monitor, to: &Monitor) -> Rect {
 
 /// Maps between work areas and keeps the result within the target monitor.
 fn place_within_work(rect: Rect, stretch: bool, from: &Monitor, to: &Monitor) -> Rect {
-    let map = if stretch {
-        map_proportional
+    if stretch {
+        map_proportional(rect, from.work, to.work).clamp_into(&to.work)
     } else {
-        map_keep_size
-    };
-    map(rect, from.work, to.work).clamp_into(&to.work)
+        map_keep_size(rect, from.work, to.work).shift_into(&to.work)
+    }
 }
 
 #[cfg(test)]
@@ -78,10 +69,7 @@ mod tests {
             number,
             device: format!(r"\\.\DISPLAY{number}"),
             bounds,
-            work: Rect {
-                bottom: bounds.bottom - 48,
-                ..bounds
-            },
+            work: Rect { bottom: bounds.bottom - 48, ..bounds },
             dpi,
             primary: number == 1,
         }
@@ -112,10 +100,7 @@ mod tests {
     }
 
     fn snapshot(windows: Vec<Window>) -> Snapshot {
-        Snapshot {
-            monitors: monitors(),
-            windows,
-        }
+        Snapshot { monitors: monitors(), windows }
     }
 
     fn single(window: Window, to: u8) -> Placement {
@@ -160,23 +145,14 @@ mod tests {
     #[test]
     fn unknown_monitor_is_an_error() {
         let s = snapshot(vec![]);
-        assert_eq!(
-            plan(&s, Command::Move { from: 9, to: 1 }),
-            Err(CommandError::NoSuchMonitor(9))
-        );
-        assert_eq!(
-            plan(&s, Command::Swap { a: 1, b: 7 }),
-            Err(CommandError::NoSuchMonitor(7))
-        );
+        assert_eq!(plan(&s, Command::Move { from: 9, to: 1 }), Err(CommandError::NoSuchMonitor(9)));
+        assert_eq!(plan(&s, Command::Swap { a: 1, b: 7 }), Err(CommandError::NoSuchMonitor(7)));
     }
 
     #[test]
     fn same_monitor_is_an_error() {
         let s = snapshot(vec![]);
-        assert_eq!(
-            plan(&s, Command::Move { from: 1, to: 1 }),
-            Err(CommandError::SameMonitor(1))
-        );
+        assert_eq!(plan(&s, Command::Move { from: 1, to: 1 }), Err(CommandError::SameMonitor(1)));
     }
 
     #[test]
@@ -221,16 +197,9 @@ mod tests {
     fn minimized_window_keeps_its_state_and_moves_its_normal_rect() {
         let mut w = window(1, 1, Rect::new(-32000, -32000, -31840, -31972));
         w.normal_rect = Rect::new(100, 100, 600, 400);
-        w.state = ShowState::Minimized {
-            restore_to_maximized: true,
-        };
+        w.state = ShowState::Minimized { restore_to_maximized: true };
         let p = single(w, 2);
-        assert_eq!(
-            p.state,
-            ShowState::Minimized {
-                restore_to_maximized: true
-            }
-        );
+        assert_eq!(p.state, ShowState::Minimized { restore_to_maximized: true });
         assert_eq!(p.normal_rect, Rect::new(2020, 100, 2520, 400));
     }
 
@@ -241,6 +210,14 @@ mod tests {
         let p = single(w, 3);
         assert_eq!((p.rect.width(), p.rect.height()), (200, 200));
         assert_eq!(p.rect, Rect::new(860, 1556, 1060, 1756));
+    }
+
+    #[test]
+    fn fixed_size_window_larger_than_the_target_is_not_shrunk() {
+        let mut w = window(1, 4, Rect::new(-3000, 100, -500, 1500));
+        w.resizable = false;
+        let p = single(w, 1);
+        assert_eq!(p.rect, Rect::new(0, 0, 2500, 1400));
     }
 
     #[test]
@@ -266,11 +243,7 @@ mod tests {
         w.state = ShowState::Maximized;
         w.normal_rect = Rect::new(2500, 1500, 3000, 1900);
         let p = single(w, 2);
-        assert!(
-            Rect::new(1920, 0, 3840, 1032).contains(&p.normal_rect),
-            "{:?}",
-            p.normal_rect
-        );
+        assert!(Rect::new(1920, 0, 3840, 1032).contains(&p.normal_rect), "{:?}", p.normal_rect);
     }
 
     #[test]
